@@ -1052,7 +1052,7 @@ if (typeof module !== 'undefined') module.exports = BANG;
 </script>
 <script>
 /* ---------- Đồ nghề chung ---------- */
-const BAN = 'SG2';
+const BAN = 'SG3';
 const H = LICH, $ = (s, g = document) => g.querySelector(s), T = GOP.tong;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const so3 = x => String(Math.abs(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -1859,7 +1859,7 @@ function nhanKy(d, s = So) {
 }
 function xuLyDen() {
   if (P || So.mau || So.xem || !DL.daNhan || choVe.size) return; let co = false; const tin = [];
-  for (const id in DL.den) { const d = DL.den[id]; if (d.loai !== 'ky') { if (d.loai !== 'tt' && (!vayCua(d.vay) || denCu(d))) { DL.boDen.push(id); delete DL.den[id]; co = true; } continue; } const k = nhanKy(d); delete DL.den[id]; co = true; if (k === 'bo') DL.boDen.push(id); else if (k === 'cu') { DL.boDen.push(id); tin.push('Có chữ ký cho bản giấy cũ. Giấy đã đổi nên khách phải ký lại.'); } else { (DL.xemDen = DL.xemDen || []).push(id); if (k !== 'roi') tin.push(k); } }
+  for (const id in DL.den) { const d = DL.den[id]; if (d.loai !== 'ky') { if (d.loai !== 'tt' && denCu(d)) { DL.boDen.push(id); delete DL.den[id]; co = true; } continue; } const k = nhanKy(d); delete DL.den[id]; co = true; if (k === 'bo') DL.boDen.push(id); else if (k === 'cu') { DL.boDen.push(id); tin.push('Có chữ ký cho bản giấy cũ. Giấy đã đổi nên khách phải ký lại.'); } else { (DL.xemDen = DL.xemDen || []).push(id); if (k !== 'roi') tin.push(k); } }
   if (co) { luu(); henGui(200); } ve(); if (tin.length) bao(tin.length > 1 ? `${tin[0]}, và ${tin.length - 1} việc nữa` : tin[0]);
 }
 async function donDen(D) {
@@ -1867,8 +1867,8 @@ async function donDen(D) {
   for (const id of bo) { await F.deleteDoc(r(id)).catch(e => { if (e.code !== 'permission-denied' && e.code !== 'not-found') throw e; }); if (DL !== D) return; D.boDen = D.boDen.filter(x => x !== id); } for (const id of xem) { await F.updateDoc(r(id), { xem: true }).catch(e => { if (e.code !== 'permission-denied' && e.code !== 'not-found') throw e; }); if (DL !== D) return; D.xemDen = D.xemDen.filter(x => x !== id); } Tu.ghi([['khac', D.uid, 'boDen', D.boDen]]);
 }
 const xongDen = id => { if (!id) return; const kho = So.mau ? DENMAU : DL.den; delete kho[id]; if (!So.mau && DL.uid) { DL.boDen.push(id); nhoDL('boDen'); henGui(300); } };
-/* lời xin tất toán đi chung một chỗ với lời xin khất, trong ruột có ghi tat. Khoản đã trả xong thì hai lời xin này hết việc, sổ tự bỏ */
-const laTat = d => d.loai === 'khat' && !!docDen(d)?.tat, denCu = d => { const l = d.loai === 'khat' && vayCua(d.vay); return !!l && xetV(l).xong; };
+/* lời xin tất toán đi chung một chỗ với lời xin khất, trong ruột có ghi tat. Khoản đã trả xong thì hai lời xin này hết việc, khoản đã xóa (kể cả máy khác xóa) thì lời nào cũng hết việc, sổ tự bỏ */
+const laTat = d => d.loai === 'khat' && !!docDen(d)?.tat, denCu = d => { if (!d.vay) return false; const l = vayCua(d.vay); return !l || (d.loai === 'khat' && xetV(l).xong); };
 /* khách báo đã chuyển đúng bằng số tất toán của ngày đó: ghi là tất toán, đừng ghi như trả một kỳ rồi còn treo phần lời đã bớt */
 const ckTat = d => { const l = vayCua(d.vay), x = docDen(d); if (d.loai !== 'ck' || !l || !x) return false; const n = laNgay(x.ngay) && x.ngay <= homNay() && x.ngay >= l.ngay ? x.ngay : homNay(), t = GOP.tatToan(l, n).tra; return t > 0 && +x.tien === t && t < xetV(l).con; };
 const DENMAU = {}, dsDen = v => Object.values(So.mau ? DENMAU : DL.den).filter(d => d.loai !== 'ky' && (!v || d.vay === v) && !denCu(d)).sort((a, b) => a.t - b.t);
@@ -2433,7 +2433,7 @@ khoiFb(Ap, U, F);
 /* ===== BỘ THU LỖI (chép y khối của Cân Gà Pro, chỉ đổi app=gop) · ghi error_logs — Rules hiện có nhận app bất kỳ ≤ 40 ký tự ===== */
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "gop", APP_VERSION = "2027-01-02-SG2";   /* [HUI1] = VER của khối tài khoản app Sổ Góp (số bản app Quản Trị đọc) */
+const APP_ID = "gop", APP_VERSION = "2027-01-02-SG3";   /* [HUI1] = VER của khối tài khoản app Sổ Góp (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -2515,7 +2515,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const KX = { app:"gop", fbTen:"[DEFAULT]", ten:"Sổ Góp", buildMac:"2027-01-02-SG2", ver:"KX1" };
+const KX = { app:"gop", fbTen:"[DEFAULT]", ten:"Sổ Góp", buildMac:"2027-01-02-SG3", ver:"KX1" };
 if (window.__KX1__) return;
 const API = window.__KX1__ = { ver: KX.ver, app: KX.app };
 const PROJ = "so-no-cc57a", CHU = "cuahangminhtri1@gmail.com", HOT = "0977823979", K_CN = "kx1_cn_" + KX.app;
@@ -3484,7 +3484,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"gop", fbTen:"[DEFAULT]", buildMac:"2027-01-02-SG2", ver:"GTT3" };
+const GT = { app:"gop", fbTen:"[DEFAULT]", buildMac:"2027-01-02-SG3", ver:"GTT3" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
